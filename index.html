@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Deadline Rescue breaks assignments into steps, shows D-day countdowns and deadline risk, and re-plans your remaining work day by day." />
+<meta name="theme-color" content="#101f3c" />
+<link rel="icon" href="data:," />
+<title>Deadline Rescue — beat the deadline, one step at a time</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e9eef5; --panel:#ffffff; --panel-2:#f2f5fa; --ink:#14213a; --muted:#5b6b84;
+    --line:#d5deea; --navy:#101f3c; --navy-2:#1a315e; --coral:#c93a22; --coral-ink:#ffffff; --coral-soft:#fdeae6;
+    --amber:#9a5700; --amber-soft:#fdf0dc; --green:#14713c; --green-soft:#e2f3e8;
+    --accent:#2456c8; --accent-ink:#ffffff; --shadow:0 10px 30px rgba(16,31,60,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1120; --panel:#131e33; --panel-2:#0f1930; --ink:#e8eef8; --muted:#9fb0c9;
+      --line:#27395c; --navy:#0d1830; --navy-2:#16294f; --coral:#ff6a4d; --coral-ink:#2a0f0a; --coral-soft:#3a1d18;
+      --amber:#ffb04d; --amber-soft:#38280f; --green:#4ecb82; --green-soft:#12301f;
+      --accent:#5b8cff; --accent-ink:#0a1120; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button,input:not([type="checkbox"]),select{min-height:40px}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+
+  /* ---------- Next move hero ---------- */
+  .hero{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 100%);
+    color:#f2f6ff;border-radius:20px;padding:26px 26px 24px;box-shadow:var(--shadow);
+    display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;
+  }
+  .hero .kicker{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#ffb59f;margin:0 0 8px}
+  .hero h1{font-size:clamp(1.5rem,4vw,2.3rem);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+  .hero p{margin:0;color:#c4d3ee;max-width:56ch}
+  .hero .meta{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.22);color:#eef3ff;border-radius:999px;
+    padding:5px 12px;font-size:.85rem;font-weight:600}
+  .hero-action{text-align:center}
+  .hero-action .dday{font-size:clamp(2.4rem,7vw,3.6rem);font-weight:800;letter-spacing:-.03em;line-height:1}
+  .hero-action .dday-label{color:#c4d3ee;font-size:.85rem;margin:6px 0 16px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid transparent;border-radius:11px;padding:10px 18px;
+    font-weight:700;font-size:.95rem;background:var(--accent);color:var(--accent-ink);
+    min-height:44px;text-decoration:none;
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn-coral{background:var(--coral);color:var(--coral-ink)}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{background:var(--panel-2);filter:none}
+  .btn-small{padding:8px 13px;min-height:40px;font-size:.88rem;border-radius:9px}
+  .btn-danger-ghost{background:transparent;border-color:transparent;color:var(--coral)}
+  .btn-danger-ghost:hover{background:var(--coral-soft);filter:none}
+
+  /* ---------- Stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 22px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .stat .num{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .stat .lbl{color:var(--muted);font-size:.85rem;font-weight:600}
+  .stat.alert .num{color:var(--coral)}
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .add-panel{padding:20px;position:sticky;top:16px}
+  .add-panel h2{margin:0 0 4px;font-size:1.15rem;letter-spacing:-.01em}
+  .add-panel .sub{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-weight:700;font-size:.88rem;margin-bottom:5px}
+  .field{min-width:0}
+  .field input,.field select{
+    width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel-2);color:var(--ink);
+  }
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .form-error{display:none;background:var(--coral-soft);color:var(--coral);
+    border-radius:10px;padding:10px 12px;font-size:.9rem;font-weight:600;margin-bottom:12px}
+  .form-error.show{display:block}
+  .add-panel .btn{width:100%}
+  .hint{color:var(--muted);font-size:.83rem;margin:12px 0 0}
+
+  /* ---------- Filters ---------- */
+  .list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .list-head h2{margin:0;font-size:1.15rem;letter-spacing:-.01em}
+  .filters{display:flex;flex-wrap:wrap;gap:6px}
+  .filter-btn{
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:999px;padding:8px 13px;font-size:.86rem;font-weight:700;min-height:40px;
+  }
+  .filter-btn[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  @media (prefers-color-scheme: dark){
+    .filter-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  }
+
+  /* ---------- Assignment cards ---------- */
+  .cards{display:grid;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px}
+  .card-top{display:flex;gap:16px;align-items:flex-start}
+  .card-main{flex:1;min-width:0}
+  .card h3{margin:0 0 3px;font-size:1.18rem;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .card .subject{color:var(--muted);font-size:.9rem;font-weight:600}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;
+    padding:4px 11px;font-size:.8rem;font-weight:800}
+  .badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+  .badge-ok{background:var(--green-soft);color:var(--green)}
+  .badge-warn{background:var(--amber-soft);color:var(--amber)}
+  .badge-danger{background:var(--coral-soft);color:var(--coral)}
+  .badge-done{background:var(--panel-2);color:var(--muted)}
+  .badge-plain{background:var(--panel-2);color:var(--muted)}
+  .badge-plain::before{display:none}
+  .dday-box{text-align:center;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:13px;padding:10px 14px;min-width:86px;flex:none}
+  .dday-box .d{font-size:1.55rem;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+  .dday-box .dl{font-size:.76rem;color:var(--muted);font-weight:700}
+  .dday-box.urgent .d{color:var(--coral)}
+  .dday-box.soon .d{color:var(--amber)}
+
+  .progress-row{display:flex;align-items:center;gap:12px;margin:16px 0 4px}
+  .bar{flex:1;height:11px;border-radius:999px;background:var(--panel-2);
+    border:1px solid var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:999px;background:var(--accent);
+    transition:width .35s ease}
+  .bar>i.ok{background:var(--green)} .bar>i.warn{background:#e8930c} .bar>i.danger{background:var(--coral)}
+  .pct{font-weight:800;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+  .progress-note{color:var(--muted);font-size:.87rem;margin:2px 0 0}
+  .next-action{margin:12px 0 0;background:var(--panel-2);border:1px dashed var(--line);
+    border-radius:11px;padding:11px 14px;font-size:.94rem}
+  .next-action strong{color:var(--accent)}
+  @media (prefers-color-scheme: dark){.next-action strong{color:var(--accent)}}
+
+  .steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:4px}
+  .step{display:flex;align-items:center;gap:6px;border-radius:10px;padding:3px 4px 3px 8px}
+  .step:hover{background:var(--panel-2)}
+  .step label{flex:1;display:flex;align-items:center;gap:11px;cursor:pointer;
+    padding:8px 2px;min-height:40px;overflow-wrap:anywhere}
+  .step input[type="checkbox"]{width:21px;height:21px;flex:none;accent-color:var(--green);cursor:pointer;margin:0}
+  .step.done .step-text{color:var(--muted);text-decoration:line-through}
+  .step .del{
+    flex:none;width:40px;height:40px;border:none;background:transparent;border-radius:9px;
+    color:var(--muted);font-size:1.15rem;line-height:1;display:grid;place-items:center;
+  }
+  .step .del:hover{background:var(--coral-soft);color:var(--coral)}
+
+  .add-step{display:flex;gap:8px;margin-top:12px}
+  .add-step input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel-2);color:var(--ink)}
+  .card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;
+    padding-top:14px;border-top:1px solid var(--line)}
+  .card-actions .spacer{flex:1}
+
+  /* ---------- Re-plan ---------- */
+  .plan{margin-top:14px;border:1px solid var(--line);border-radius:13px;
+    background:var(--panel-2);padding:15px 16px}
+  .plan h4{margin:0 0 6px;font-size:.98rem}
+  .plan .plan-tip{margin:0 0 12px;color:var(--muted);font-size:.9rem}
+  .plan-days{display:grid;gap:9px}
+  .plan-day{display:grid;grid-template-columns:118px 1fr;gap:12px;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+  .plan-day .when{font-weight:800;font-size:.87rem}
+  .plan-day .when span{display:block;color:var(--muted);font-weight:600;font-size:.8rem}
+  .plan-day ul{margin:0;padding-left:17px;font-size:.91rem}
+  .plan .trim-row{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .plan .trim-row p{margin:0;color:var(--muted);font-size:.87rem;flex:1;min-width:180px}
+
+  .empty{background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);
+    padding:36px 22px;text-align:center;color:var(--muted)}
+  .empty h3{color:var(--ink);margin:0 0 6px}
+  .empty p{margin:0 auto 16px;max-width:44ch}
+  .card.flash{outline:3px solid var(--accent);outline-offset:2px}
+  .no-steps{color:var(--muted);font-size:.92rem;margin:14px 0 0;background:var(--panel-2);border:1px dashed var(--line);border-radius:11px;padding:11px 14px}
+  .footer-note{text-align:center;color:var(--muted);font-size:.84rem;margin:28px 0 0}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr}
+    .add-panel{position:static}
+    .stats{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 40px}
+    .hero{grid-template-columns:1fr;padding:22px 20px}
+    .hero-action{text-align:left;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+    .hero-action .dday-label{margin:0}
+    .card{padding:16px}
+    .dday-box{min-width:74px;padding:8px 10px}
+    .plan-day{grid-template-columns:1fr;gap:4px}
+    .field-row{grid-template-columns:1fr 1fr}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .bar>i{transition:none}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- Next move -->
+  <section class="hero" id="hero" aria-live="polite"></section>
+
+  <!-- Stats -->
+  <section class="stats" id="stats" aria-label="Summary"></section>
+
+  <div class="layout">
+    <!-- Add assignment -->
+    <section class="panel add-panel" aria-labelledby="add-heading">
+      <h2 id="add-heading">Add an assignment</h2>
+      <p class="sub">Give it a deadline and a difficulty — Deadline Rescue breaks it into steps for you.</p>
+      <div class="form-error" id="form-error" role="alert"></div>
+      <form id="add-form" novalidate>
+        <div class="field">
+          <label for="f-title">Title</label>
+          <input id="f-title" name="title" type="text" maxlength="120" placeholder="e.g. History essay on the Cold War" autocomplete="off" aria-describedby="form-error" />
+        </div>
+        <div class="field">
+          <label for="f-subject">Subject</label>
+          <input id="f-subject" name="subject" type="text" maxlength="60" placeholder="e.g. History" autocomplete="off" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-deadline">Deadline</label>
+            <input id="f-deadline" name="deadline" type="date" aria-describedby="form-error" />
+          </div>
+          <div class="field">
+            <label for="f-difficulty">Difficulty</label>
+            <select id="f-difficulty" name="difficulty">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-coral" type="submit">Add assignment &amp; break it down</button>
+      </form>
+      <p class="hint">Steps are generated from the difficulty (Easy 4 · Medium 6 · Hard 8). You can add, check off, or delete steps on each card.</p>
+    </section>
+
+    <!-- Assignment list -->
+    <section aria-labelledby="list-heading">
+      <div class="list-head">
+        <h2 id="list-heading" tabindex="-1">Your assignments</h2>
+        <div class="filters" id="filters" role="group" aria-label="Filter by deadline risk">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-btn" data-filter="ok" aria-pressed="false">On track</button>
+          <button type="button" class="filter-btn" data-filter="warn" aria-pressed="false">Cutting it close</button>
+          <button type="button" class="filter-btn" data-filter="danger" aria-pressed="false">Rescue zone</button>
+          <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">Done</button>
+        </div>
+      </div>
+      <div id="sample-actions"></div>
+      <div class="cards" id="cards"></div>
+    </section>
+  </div>
+
+  <p class="sr-only" id="status" role="status" aria-live="polite"></p>
+  <p class="footer-note">Deadline Rescue · Daily Life Enhancement — Your assignments are saved in this browser on this device.</p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "deadline-rescue-v1";
+  var DAY = 86400000;
+
+  var STEP_TEMPLATES = {
+    Easy: [
+      "Read the brief and note what is being asked",
+      "Gather the materials you need",
+      "Do the main work in one focused sitting",
+      "Review it once, then submit"
+    ],
+    Medium: [
+      "Read the brief and rubric; list the requirements",
+      "Research and gather your sources or materials",
+      "Make an outline or plan",
+      "Produce the first draft or first version",
+      "Revise against the rubric",
+      "Final check, format, and submit"
+    ],
+    Hard: [
+      "Read the brief and rubric; list every requirement",
+      "Research: gather sources and take notes",
+      "Outline the structure and key arguments",
+      "Draft the first half",
+      "Draft the second half",
+      "Revise for content and evidence",
+      "Polish: formatting, citations, proofread",
+      "Final check and submit"
+    ]
+  };
+  var DIFFICULTY_WEIGHT = { Easy: 0.6, Medium: 0.9, Hard: 1.3 };
+  var FOCUS_MINUTES = { Easy: 25, Medium: 40, Hard: 55 };
+  var RISK_LABEL = { ok: "On track", warn: "Cutting it close", danger: "Rescue zone", done: "Done" };
+
+  /* ---------- storage (localStorage, in-memory fallback) ---------- */
+  var memoryFallback = null;
+  function load(){
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* storage unavailable: fall through */ }
+    return memoryFallback;
+  }
+  function save(state){
+    memoryFallback = state;
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function isoDate(d){
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function daysFromNow(n){
+    var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + n);
+    return isoDate(d);
+  }
+  function makeSteps(difficulty, doneCount){
+    return STEP_TEMPLATES[difficulty].map(function(text, i){
+      return { id: uid() + i, text: text, done: i < (doneCount || 0) };
+    });
+  }
+  function sampleData(){
+    return [
+      { id: uid() + "a", title: "History essay: causes of the Cold War", subject: "History",
+        deadline: daysFromNow(2), difficulty: "Hard", sample: true, steps: makeSteps("Hard", 2) },
+      { id: uid() + "b", title: "Biology lab report — photosynthesis experiment", subject: "Biology",
+        deadline: daysFromNow(3), difficulty: "Medium", sample: true, steps: makeSteps("Medium", 3) },
+      { id: uid() + "c", title: "Math problem set 7", subject: "Mathematics",
+        deadline: daysFromNow(4), difficulty: "Easy", sample: true, steps: makeSteps("Easy", 1) }
+    ];
+  }
+
+  function normalize(raw){
+    if (!raw || !Array.isArray(raw.assignments)) return null;
+    var clean = raw.assignments.filter(function(a){
+      return a && typeof a.title === "string" && typeof a.deadline === "string" &&
+        !isNaN(new Date(a.deadline + "T00:00:00").getTime());
+    }).map(function(a){
+      if (!STEP_TEMPLATES[a.difficulty]) a.difficulty = "Medium";
+      if (typeof a.subject !== "string") a.subject = "";
+      if (!a.id) a.id = uid();
+      a.steps = (Array.isArray(a.steps) ? a.steps : []).filter(function(st){
+        return st && typeof st.text === "string";
+      }).map(function(st){
+        if (!st.id) st.id = uid();
+        st.done = !!st.done;
+        return st;
+      });
+      return a;
+    });
+    return { assignments: clean };
+  }
+  var state = normalize(load());
+  if (!state) {
+    state = { assignments: sampleData() };
+    save(state);
+  }
+  var activeFilter = "all";
+  var confirmDeleteId = null;
+
+  /* ---------- derived values ---------- */
+  function daysLeft(a){
+    var today = new Date(); today.setHours(0,0,0,0);
+    var due = new Date(a.deadline + "T00:00:00");
+    return Math.round((due - today) / DAY);
+  }
+  function progress(a){
+    if (!a.steps.length) return 0;
+    var done = a.steps.filter(function(s){ return s.done; }).length;
+    return Math.round(done / a.steps.length * 100);
+  }
+  function remaining(a){ return a.steps.filter(function(s){ return !s.done; }); }
+  function risk(a){
+    var pct = progress(a);
+    if (a.steps.length && pct === 100) return "done";
+    var left = daysLeft(a);
+    var rem = remaining(a).length;
+    if (left < 0) return "danger";
+    if (left <= 1 && pct < 80) return "danger";
+    if (left <= 2 && pct < 50) return "danger";
+    var loadPerDay = rem * (DIFFICULTY_WEIGHT[a.difficulty] || 0.9) / Math.max(left, 1);
+    if (loadPerDay > 1.4) return "danger";
+    if (loadPerDay > 0.7) return "warn";
+    return "ok";
+  }
+  function ddayText(a){
+    var left = daysLeft(a);
+    if (left === 0) return "D-Day";
+    if (left > 0) return "D-" + left;
+    return "D+" + Math.abs(left);
+  }
+  function deadlineText(a){
+    var due = new Date(a.deadline + "T00:00:00");
+    var opts = { weekday: "short", month: "short", day: "numeric" };
+    if (due.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+    return due.toLocaleDateString("en-US", opts);
+  }
+  function nextStep(a){ return a.steps.filter(function(s){ return !s.done; })[0] || null; }
+  function sorted(){
+    var rank = { danger: 0, warn: 1, ok: 2, done: 3 };
+    return state.assignments.slice().sort(function(x, y){
+      var r = rank[risk(x)] - rank[risk(y)];
+      if (r !== 0) return r;
+      return daysLeft(x) - daysLeft(y);
+    });
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+
+  /* ---------- re-plan ---------- */
+  function buildPlan(a){
+    var rem = remaining(a);
+    var left = daysLeft(a);
+    var mins = FOCUS_MINUTES[a.difficulty] || 40;
+    var days = [];
+    if (left <= 0) {
+      days.push({ when: left === 0 ? "Today" : "Right now",
+                  sub: "One step at a time, " + mins + "-min focus blocks",
+                  items: rem.map(function(s){ return s.text; }) });
+    } else {
+      var slots = Math.min(left + 1, rem.length); // today .. deadline day
+      var perDay = Math.ceil(rem.length / slots);
+      for (var i = 0; i < slots; i++) {
+        var chunk = rem.slice(i * perDay, (i + 1) * perDay);
+        if (!chunk.length) break;
+        var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + i);
+        var when = i === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+        days.push({ when: when,
+                    sub: chunk.length + (chunk.length === 1 ? " step" : " steps") + " · ~" + (chunk.length * mins) + " min of focus",
+                    items: chunk.map(function(s){ return s.text; }) });
+      }
+    }
+    return days;
+  }
+  function optionalSteps(a){
+    return remaining(a).filter(function(s){
+      return /polish|revise|review/i.test(s.text);
+    });
+  }
+  function planTip(a){
+    var r = risk(a), left = daysLeft(a);
+    if (r === "danger" && left < 0)
+      return "This is past its deadline. Work the list top to bottom and submit whatever you have as soon as the core is done — a late submission beats none.";
+    if (r === "danger")
+      return "You are in the rescue zone. Protect the core steps first, keep each focus block phone-free, and trim optional polish if you run out of room.";
+    if (r === "warn")
+      return "You are cutting it close. Sticking to this daily split brings you back on track without a last-night sprint.";
+    return "You are on track. This split spreads the remaining work evenly so it stays that way.";
+  }
+
+  /* ---------- rendering ---------- */
+  var heroEl = document.getElementById("hero");
+  var statsEl = document.getElementById("stats");
+  var cardsEl = document.getElementById("cards");
+
+  function renderHero(){
+    var active = sorted().filter(function(a){ return risk(a) !== "done"; });
+    if (!state.assignments.length) {
+      heroEl.innerHTML =
+        '<div><p class="kicker">Deadline Rescue</p>' +
+        '<h1>No deadlines hanging over you.</h1>' +
+        '<p>Add your first assignment below and it will be broken into steps with a D-day countdown and a risk check.</p></div>' +
+        '<div class="hero-action"><div class="dday">—</div><div class="dday-label">nothing due</div></div>';
+      return;
+    }
+    if (!active.length) {
+      heroEl.innerHTML =
+        '<div><p class="kicker">All clear</p>' +
+        '<h1>Everything is done. Nice work.</h1>' +
+        '<p>Every assignment is checked off. Add the next one whenever it lands.</p></div>' +
+        '<div class="hero-action"><div class="dday">100%</div><div class="dday-label">complete</div></div>';
+      return;
+    }
+    var a = active[0];
+    var step = nextStep(a);
+    heroEl.innerHTML =
+      '<div><p class="kicker">Deadline Rescue · Your next move</p>' +
+      '<h1>' + esc(step ? step.text : a.title) + '</h1>' +
+      '<p>From <strong>' + esc(a.title) + '</strong> — ' + progress(a) + '% done, ' +
+        remaining(a).length + ' of ' + a.steps.length + ' steps left.</p>' +
+      '<div class="meta">' +
+        '<span class="chip">' + esc(a.subject || "No subject") + '</span>' +
+        '<span class="chip">' + esc(RISK_LABEL[risk(a)]) + '</span>' +
+        '<span class="chip">Due ' + esc(deadlineText(a)) + '</span>' +
+      '</div></div>' +
+      '<div class="hero-action"><div><div class="dday">' + ddayText(a) + '</div>' +
+      '<div class="dday-label">' + (daysLeft(a) < 0 ? "overdue" : daysLeft(a) === 0 ? "due today" : "until deadline") + '</div></div>' +
+      (step ? '<button type="button" class="btn btn-coral" data-action="hero-done" data-id="' + a.id + '">Mark this step done</button>' : '') +
+      '</div>';
+  }
+
+  function renderStats(){
+    var list = state.assignments;
+    var active = list.filter(function(a){ return risk(a) !== "done"; });
+    var dueWeek = active.filter(function(a){ var l = daysLeft(a); return l >= 0 && l <= 7; }).length;
+    var rescue = active.filter(function(a){ return risk(a) === "danger"; }).length;
+    var avg = list.length
+      ? Math.round(list.reduce(function(sum, a){ return sum + progress(a); }, 0) / list.length)
+      : 0;
+    statsEl.innerHTML =
+      stat(active.length, "Active assignments", false) +
+      stat(dueWeek, "Due in the next 7 days", false) +
+      stat(avg + "%", "Average progress", false) +
+      stat(rescue, "In the rescue zone", rescue > 0);
+    function stat(num, lbl, alert){
+      return '<div class="stat' + (alert ? " alert" : "") + '"><div class="num">' + num +
+             '</div><div class="lbl">' + lbl + '</div></div>';
+    }
+  }
+
+  function planHtml(a){
+    if (!a.replanned) return "";
+    var rem = remaining(a);
+    if (!rem.length) return "";
+    var days = buildPlan(a);
+    var opt = optionalSteps(a);
+    var html = '<div class="plan"><h4>Re-plan: ' + rem.length + ' step' + (rem.length === 1 ? "" : "s") +
+      ' to ' + ddayText(a) + '</h4><p class="plan-tip">' + esc(planTip(a)) + '</p><div class="plan-days">';
+    days.forEach(function(d){
+      html += '<div class="plan-day"><div class="when">' + esc(d.when) + '<span>' + esc(d.sub) + '</span></div><ul>' +
+        d.items.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
+    });
+    html += "</div>";
+    if (opt.length && risk(a) !== "ok") {
+      html += '<div class="trim-row"><p>Short on time? ' + opt.length +
+        ' optional polish/revise step' + (opt.length === 1 ? " is" : "s are") +
+        ' still open. Trimming them protects the core work.</p>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-action="trim" data-id="' + a.id + '">Trim optional steps</button></div>';
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function cardHtml(a){
+    var r = risk(a), pct = progress(a), left = daysLeft(a), step = nextStep(a);
+    var doneCount = a.steps.length - remaining(a).length;
+    var ddayClass = r === "danger" ? " urgent" : (r === "warn" ? " soon" : "");
+    var html = '<article class="card" data-card="' + a.id + '">';
+    html += '<div class="card-top"><div class="card-main">' +
+      "<h3>" + esc(a.title) + "</h3>" +
+      '<div class="subject">' + esc(a.subject || "No subject") + " · " + esc(a.difficulty) +
+        " · Due " + esc(deadlineText(a)) + "</div>" +
+      '<div class="badges">' +
+        '<span class="badge badge-' + r + '">' + RISK_LABEL[r] + (left < 0 && r !== "done" ? " · overdue" : "") + "</span>" +
+        (a.sample ? '<span class="badge badge-plain">Sample</span>' : "") +
+      "</div></div>" +
+      '<div class="dday-box' + ddayClass + '"><div class="d">' + ddayText(a) + '</div>' +
+      '<div class="dl">' + (left < 0 ? "overdue" : left === 0 ? "due today" : left === 1 ? "1 day left" : left + " days left") + "</div></div>" +
+      "</div>";
+
+    html += '<div class="progress-row"><div class="bar" role="progressbar" aria-valuenow="' + pct +
+      '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress on ' + esc(a.title) + '">' +
+      '<i class="' + r + '" style="width:' + pct + '%"></i></div>' +
+      '<div class="pct">' + pct + "%</div></div>" +
+      '<p class="progress-note">' + doneCount + " of " + a.steps.length + " steps done</p>";
+
+    if (step) {
+      html += '<p class="next-action"><strong>Next action:</strong> ' + esc(step.text) + "</p>";
+    } else if (a.steps.length) {
+      html += '<p class="next-action"><strong>Next action:</strong> none — this one is finished.</p>';
+    }
+
+    if (!a.steps.length) {
+      html += '<p class="no-steps">No steps yet — add your first step below to get this moving.</p>';
+    }
+    html += '<ul class="steps">';
+    a.steps.forEach(function(s){
+      html += '<li class="step' + (s.done ? " done" : "") + '">' +
+        '<label><input type="checkbox" data-action="toggle-step" data-id="' + a.id +
+          '" data-step="' + s.id + '"' + (s.done ? " checked" : "") + ">" +
+          '<span class="step-text">' + esc(s.text) + "</span></label>" +
+        '<button type="button" class="del" data-action="delete-step" data-id="' + a.id +
+          '" data-step="' + s.id + '" aria-label="Delete step: ' + esc(s.text) + '">&times;</button>' +
+        "</li>";
+    });
+    html += "</ul>";
+
+    html += '<form class="add-step" data-add-step="' + a.id + '">' +
+      '<label class="sr-only" for="step-' + a.id + '">Add a step to ' + esc(a.title) + "</label>" +
+      '<input id="step-' + a.id + '" type="text" maxlength="140" placeholder="Add a step…" autocomplete="off">' +
+      '<button type="submit" class="btn btn-ghost btn-small">Add step</button></form>';
+
+    html += planHtml(a);
+
+    html += '<div class="card-actions">' +
+      (r !== "done" && remaining(a).length
+        ? '<button type="button" class="btn btn-small" data-action="replan" data-id="' + a.id + '" aria-expanded="' + !!a.replanned + '">' +
+          (a.replanned ? "Hide re-plan" : "Re-plan") + "</button>"
+        : "") +
+      '<span class="spacer"></span>' +
+      (confirmDeleteId === a.id
+        ? '<button type="button" class="btn btn-coral btn-small" data-action="delete-assignment" data-id="' + a.id + '">Confirm delete</button>' +
+          '<button type="button" class="btn btn-ghost btn-small" data-action="cancel-delete">Cancel</button>'
+        : '<button type="button" class="btn btn-danger-ghost btn-small" data-action="ask-delete" data-id="' + a.id + '">Delete assignment</button>') +
+      "</div></article>";
+    return html;
+  }
+
+  function renderCards(){
+    var list = sorted().filter(function(a){
+      return activeFilter === "all" || risk(a) === activeFilter;
+    });
+    if (!state.assignments.length) {
+      cardsEl.innerHTML = '<div class="empty"><h3>No assignments yet</h3>' +
+        "<p>Add one with the form, or load the sample assignments to see how the D-day countdown, risk check, and re-plan work.</p>" +
+        '<button type="button" class="btn" data-action="load-samples">Load sample assignments</button></div>';
+      return;
+    }
+    if (!list.length) {
+      cardsEl.innerHTML = '<div class="empty"><h3>Nothing in this group</h3>' +
+        "<p>No assignments match this filter right now.</p></div>";
+      return;
+    }
+    cardsEl.innerHTML = list.map(cardHtml).join("");
+  }
+
+  var statusEl = document.getElementById("status");
+  function announce(msg){ if (statusEl) statusEl.textContent = msg; }
+  function renderSampleActions(){
+    var el = document.getElementById("sample-actions");
+    if (!el) return;
+    var hasSample = state.assignments.some(function(a){ return a.sample; });
+    el.innerHTML = hasSample
+      ? '<p style="margin:0 0 12px"><button type="button" class="btn btn-ghost btn-small" data-action="clear-samples">Clear sample assignments &amp; start with my own</button></p>'
+      : "";
+  }
+  function renderFilterCounts(){
+    filterBtns.forEach(function(b){
+      var f = b.getAttribute("data-filter");
+      var n = f === "all" ? state.assignments.length
+        : state.assignments.filter(function(a){ return risk(a) === f; }).length;
+      b.textContent = (f === "all" ? "All" : RISK_LABEL[f]) + " (" + n + ")";
+    });
+  }
+  function render(){
+    renderHero(); renderStats(); renderCards(); renderSampleActions(); renderFilterCounts();
+  }
+  function find(id){
+    return state.assignments.filter(function(a){ return a.id === id; })[0] || null;
+  }
+  function commit(){ save(state); render(); }
+
+  /* ---------- add assignment ---------- */
+  var form = document.getElementById("add-form");
+  var errorEl = document.getElementById("form-error");
+  document.getElementById("f-deadline").value = daysFromNow(7);
+
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var title = document.getElementById("f-title").value.trim();
+    var subject = document.getElementById("f-subject").value.trim();
+    var deadline = document.getElementById("f-deadline").value;
+    var difficulty = document.getElementById("f-difficulty").value;
+    var problem = "";
+    if (!title) problem = "Give the assignment a title first.";
+    else if (!deadline) problem = "Pick a deadline so the D-day countdown can work.";
+    if (problem) {
+      errorEl.textContent = problem;
+      errorEl.classList.add("show");
+      var bad = document.getElementById(!title ? "f-title" : "f-deadline");
+      bad.setAttribute("aria-invalid", "true");
+      bad.focus();
+      return;
+    }
+    errorEl.classList.remove("show");
+    document.getElementById("f-title").removeAttribute("aria-invalid");
+    document.getElementById("f-deadline").removeAttribute("aria-invalid");
+    var created = {
+      id: uid(), title: title, subject: subject, deadline: deadline,
+      difficulty: difficulty, steps: makeSteps(difficulty, 0)
+    };
+    state.assignments.push(created);
+    activeFilter = "all";
+    syncFilterButtons();
+    form.reset();
+    document.getElementById("f-deadline").value = daysFromNow(7);
+    document.getElementById("f-difficulty").value = "Medium";
+    commit();
+    announce("Added " + created.title + ", broken into " + created.steps.length + " steps.");
+    var card = document.querySelector('[data-card="' + created.id + '"]');
+    if (card) {
+      card.classList.add("flash");
+      if (card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function(){ card.classList.remove("flash"); }, 2400);
+    }
+  });
+
+  /* ---------- filters ---------- */
+  var filterBtns = document.querySelectorAll(".filter-btn");
+  function syncFilterButtons(){
+    filterBtns.forEach(function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === activeFilter));
+    });
+  }
+  filterBtns.forEach(function(b){
+    b.addEventListener("click", function(){
+      activeFilter = b.getAttribute("data-filter");
+      confirmDeleteId = null;
+      syncFilterButtons();
+      renderCards();
+    });
+  });
+
+  /* ---------- card actions (delegated) ---------- */
+  function focusAction(action, id){
+    var sel = '[data-action="' + action + '"]' + (id ? '[data-id="' + id + '"]' : "");
+    var el = document.querySelector(sel);
+    if (el) el.focus();
+    return !!el;
+  }
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-action]");
+    if (!btn || btn.type === "checkbox") return;
+    var action = btn.getAttribute("data-action");
+    var a = find(btn.getAttribute("data-id"));
+
+    if (action === "load-samples") {
+      state.assignments = sampleData();
+      commit();
+      announce("Sample assignments loaded.");
+    } else if (action === "clear-samples") {
+      state.assignments = state.assignments.filter(function(x){ return !x.sample; });
+      commit();
+      announce("Sample assignments cleared. Add your first assignment with the form.");
+      var titleInput = document.getElementById("f-title");
+      if (titleInput) titleInput.focus();
+    } else if (action === "hero-done" && a) {
+      var s = nextStep(a);
+      if (s) s.done = true;
+      commit();
+      announce(s ? "Done: " + s.text : "");
+      if (!focusAction("hero-done")) {
+        var lh = document.getElementById("list-heading");
+        if (lh) lh.focus();
+      }
+    } else if (action === "delete-step" && a) {
+      var stepId = btn.getAttribute("data-step");
+      a.steps = a.steps.filter(function(s){ return s.id !== stepId; });
+      commit();
+      announce("Step deleted.");
+      var stepInput = document.getElementById("step-" + a.id);
+      if (stepInput) stepInput.focus();
+    } else if (action === "replan" && a) {
+      a.replanned = !a.replanned;
+      commit();
+      focusAction("replan", a.id);
+    } else if (action === "trim" && a) {
+      var optIds = optionalSteps(a).map(function(s){ return s.id; });
+      a.steps = a.steps.filter(function(s){ return optIds.indexOf(s.id) === -1; });
+      commit();
+      announce("Optional steps trimmed.");
+      focusAction("replan", a.id);
+    } else if (action === "ask-delete" && a) {
+      confirmDeleteId = a.id;
+      renderCards();
+      focusAction("delete-assignment", a.id);
+    } else if (action === "cancel-delete") {
+      var wasId = confirmDeleteId;
+      confirmDeleteId = null;
+      renderCards();
+      focusAction("ask-delete", wasId);
+    } else if (action === "delete-assignment" && a) {
+      var goneTitle = a.title;
+      state.assignments = state.assignments.filter(function(x){ return x.id !== a.id; });
+      confirmDeleteId = null;
+      commit();
+      announce("Deleted " + goneTitle + ".");
+      var heading = document.getElementById("list-heading");
+      if (heading) heading.focus();
+    }
+  });
+
+  document.addEventListener("change", function(ev){
+    var box = ev.target;
+    if (!box.matches || !box.matches('[data-action="toggle-step"]')) return;
+    var a = find(box.getAttribute("data-id"));
+    if (!a) return;
+    var stepId = box.getAttribute("data-step");
+    a.steps.forEach(function(s){ if (s.id === stepId) s.done = box.checked; });
+    commit();
+    announce(a.title + " is now " + progress(a) + "% done.");
+    var againBox = document.querySelector(
+      '[data-action="toggle-step"][data-id="' + a.id + '"][data-step="' + stepId + '"]');
+    if (againBox) againBox.focus();
+  });
+
+  document.addEventListener("submit", function(ev){
+    var f = ev.target;
+    if (!f.matches || !f.matches("[data-add-step]")) return;
+    ev.preventDefault();
+    var a = find(f.getAttribute("data-add-step"));
+    var input = f.querySelector("input");
+    var text = input.value.trim();
+    if (!a || !text) return;
+    a.steps.push({ id: uid(), text: text, done: false });
+    commit();
+    var again = document.getElementById("step-" + a.id);
+    if (again) again.focus();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
