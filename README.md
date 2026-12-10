@@ -4,7 +4,7 @@ A responsive web app that turns a vague assignment into a step-by-step plan, tra
 
 Built for the AWS **Amplify Your Ideas** hackathon (category: Daily Life Enhancement, `#daily-life-enhancement`).
 
-**Live demo:** [PLACEHOLDER — replace with the live AWS Amplify public URL after deployment, before submitting]
+**Live demo:** https://deadline-rescue.amplify.app/
 
 ## Features
 - Add an assignment in under a minute: title, subject, deadline, difficulty
