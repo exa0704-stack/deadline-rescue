@@ -12,6 +12,7 @@ Built for the AWS **Amplify Your Ideas** hackathon (category: Daily Life Enhance
 - Progress tracking with per-assignment checklists; add, check off, or delete steps
 - Deadline risk signal: On track / Cutting it close / Rescue zone, with a D-day countdown and a "next action" for each assignment
 - Re-planning when you fall behind: **Re-plan** splits the remaining steps across the days left, with a focus-time estimate per day, and **Trim optional steps** can drop optional polish to protect a submittable result
+- **Today queue:** one ordered list across all assignments — each assignment's next step, sorted by risk then deadline — with a **deadline-collision warning** when two assignments share a due date, and **Copy today's plan** to take the list out of the app
 - Glanceable home view, responsive for phone and desktop; three sample assignments included so the first screen is never empty
 - No account, no server: data is stored in the browser (localStorage) and survives refresh
 
@@ -29,8 +30,8 @@ Built for the AWS **Amplify Your Ideas** hackathon (category: Daily Life Enhance
 ## Deploying on AWS Amplify
 1. Push this repository to GitHub.
 2. In the Amplify console, choose **Host web app** → GitHub → this repository.
-3. Build settings: no build command is needed — the app is a single static file. Set the build command empty and the output directory to the repository root (`/`). (The included `amplify.yml` already expresses this.)
-4. Deploy, open the public URL, and verify: add an assignment, check off a step, refresh the page, and confirm the progress is still there.
+3. Build settings — use the settings that actually deployed this app in the Gen 3 console (the console ignores `amplify.yml`): leave the install step empty, set the build command to `true`, and set the output directory to `.` (the repository root). Do **not** use `npm install / npm run build / dist` — there is no `package.json`, so the default build fails.
+4. Deploy, open the public URL, and verify: add an assignment, check off a step, refresh the page, and confirm the progress is still there. The `amplify.yml` in this repo records the intended no-build setup, but the console settings in step 3 are what actually deploys it.
 
 ## Cost to run
 Designed for the AWS Amplify free tier — $0 during judging. Beyond free-tier limits, a lightweight app of this size typically costs a few dollars per month.

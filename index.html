@@ -92,6 +92,21 @@
   .focus-note{margin:8px 0 0;color:var(--muted);font-size:.84rem}
   .focus-note strong{color:var(--green)}
 
+  /* ---------- Today queue ---------- */
+  .today-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px 20px;margin:0 0 22px}
+  .today-panel h2{margin:0 0 4px;font-size:1.15rem;letter-spacing:-.01em}
+  .today-sub{margin:0;color:var(--muted);font-size:.92rem}
+  .today-warn{margin:12px 0 0;background:var(--amber-soft);color:var(--amber);
+    border-radius:11px;padding:11px 14px;font-size:.92rem;font-weight:600}
+  .today-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .today-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:10px 14px}
+  .today-item .rank{font-weight:800;font-size:1.05rem;min-width:28px;text-align:center}
+  .today-item .t{font-weight:700;overflow-wrap:anywhere}
+  .today-item .m{color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
+  .today-actions{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+
   /* ---------- Data tools ---------- */
   .data-tools{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
   .data-tools h3{margin:0 0 4px;font-size:.95rem}
@@ -267,6 +282,17 @@
         <button type="button" class="btn btn-coral btn-small" id="focus-start">Start focus</button>
         <button type="button" class="btn btn-ghost btn-small" id="focus-reset">Reset</button>
       </div>
+    </div>
+  </section>
+
+  <!-- Today queue: one ordered list across all assignments -->
+  <section class="today-panel" id="today-panel" aria-labelledby="today-heading">
+    <h2 id="today-heading">Today — one queue for every assignment</h2>
+    <p class="today-sub" id="today-sub">Your next step from each assignment, in the order to do them.</p>
+    <p class="today-warn" id="today-warn" hidden></p>
+    <ol class="today-list" id="today-list"></ol>
+    <div class="today-actions">
+      <button type="button" class="btn btn-ghost btn-small" id="copy-today">Copy today&rsquo;s plan</button>
     </div>
   </section>
 
@@ -510,6 +536,82 @@
       if (r !== 0) return r;
       return daysLeft(x) - daysLeft(y);
     });
+  }
+
+  /* ---------- Today queue: one ordered step per assignment ---------- */
+  function todayQueue(){
+    // Order: risk first (rescue zone before on-track), then nearest deadline,
+    // then fewest steps left — so the queue answers "which assignment first?"
+    return sorted().filter(function(a){ return risk(a) !== "done" && nextStep(a); })
+      .map(function(a){
+        return { a: a, step: nextStep(a), r: risk(a), left: daysLeft(a),
+                 mins: FOCUS_MINUTES[a.difficulty] || 40 };
+      });
+  }
+  function deadlineCollisions(){
+    var byDate = {};
+    sorted().filter(function(a){ return risk(a) !== "done"; }).forEach(function(a){
+      (byDate[a.deadline] = byDate[a.deadline] || []).push(a);
+    });
+    return Object.keys(byDate).sort().filter(function(d){ return byDate[d].length > 1; })
+      .map(function(d){ return { date: d, items: byDate[d] }; });
+  }
+  function renderToday(){
+    var listEl = document.getElementById("today-list");
+    var subEl = document.getElementById("today-sub");
+    var warnEl = document.getElementById("today-warn");
+    if (!listEl) return;
+    var queue = todayQueue();
+    var collisions = deadlineCollisions();
+    if (warnEl) {
+      if (collisions.length) {
+        warnEl.hidden = false;
+        warnEl.textContent = collisions.map(function(c){
+          var names = c.items.map(function(a){ return a.title; }).join(" and ");
+          return "Deadline collision on " + c.date + ": " + names +
+            " are due the same day — do them in the order listed below.";
+        }).join(" ");
+      } else {
+        warnEl.hidden = true;
+        warnEl.textContent = "";
+      }
+    }
+    if (subEl) {
+      var totalMins = queue.reduce(function(s, q){ return s + q.mins; }, 0);
+      subEl.textContent = queue.length
+        ? queue.length + " next step" + (queue.length === 1 ? "" : "s") +
+          " today · about " + totalMins + " minutes of focus, in order."
+        : "Nothing left to do today — every assignment is done.";
+    }
+    listEl.innerHTML = queue.map(function(q, i){
+      return '<li class="today-item"><span class="rank">' + (i + 1) + '</span>' +
+        '<span><span class="t">' + esc(q.step.text) + '</span><br>' +
+        '<span class="m">' + esc(q.a.title) + " · " + esc(RISK_LABEL[q.r]) +
+        " · " + (q.left < 0 ? "overdue" : q.left === 0 ? "due today" : "D-" + q.left) +
+        " · ~" + q.mins + " min</span></span>" +
+        '<button type="button" class="btn btn-ghost btn-small" data-action="today-done" data-id="' +
+        q.a.id + '">Mark done</button></li>';
+    }).join("");
+  }
+  function copyTodayPlan(){
+    var queue = todayQueue();
+    if (!queue.length) { announce("Nothing to copy — every assignment is done."); return; }
+    var text = "Today's plan — Deadline Rescue\n" + queue.map(function(q, i){
+      return (i + 1) + ". " + q.step.text + " — " + q.a.title +
+        " (" + (q.left < 0 ? "overdue" : q.left === 0 ? "due today" : "D-" + q.left) +
+        ", ~" + q.mins + " min)";
+    }).join("\n");
+    function done(){ announce("Today's plan copied."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
   }
   function esc(s){
     return String(s).replace(/[&<>"']/g, function(c){
@@ -936,7 +1038,7 @@
     });
   }
   function render(){
-    renderHero(); renderStats(); renderCards(); renderSampleActions(); renderFilterCounts();
+    renderHero(); renderStats(); renderToday(); renderCards(); renderSampleActions(); renderFilterCounts();
     updateFocusPanel();
   }
   function find(id){
@@ -1037,6 +1139,11 @@
         var lh = document.getElementById("list-heading");
         if (lh) lh.focus();
       }
+    } else if (action === "today-done" && a) {
+      var ts = nextStep(a);
+      if (ts) { ts.done = true; recordActivity(); }
+      commit();
+      announce(ts ? "Done: " + ts.text : "");
     } else if (action === "delete-step" && a) {
       var stepId = btn.getAttribute("data-step");
       a.steps = a.steps.filter(function(s){ return s.id !== stepId; });
@@ -1119,6 +1226,8 @@
   });
 
   /* ---------- export / import controls ---------- */
+  var copyTodayBtn = document.getElementById("copy-today");
+  if (copyTodayBtn) copyTodayBtn.addEventListener("click", copyTodayPlan);
   var exportJsonBtn = document.getElementById("export-json");
   var importFileInput = document.getElementById("import-file");
   if (exportJsonBtn) exportJsonBtn.addEventListener("click", exportJson);
