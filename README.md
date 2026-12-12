@@ -13,6 +13,8 @@ Built for the AWS **Amplify Your Ideas** hackathon (category: Daily Life Enhance
 - Deadline risk signal: On track / Cutting it close / Rescue zone, with a D-day countdown and a "next action" for each assignment
 - Re-planning when you fall behind: **Re-plan** splits the remaining steps across the days left, with a focus-time estimate per day, and **Trim optional steps** can drop optional polish to protect a submittable result
 - **Today queue:** one ordered list across all assignments — each assignment's next step, sorted by risk then deadline — with a **deadline-collision warning** when two assignments share a due date, and **Copy today's plan** to take the list out of the app
+- **Focus timer:** a 25-minute timer that starts on the exact next step in front of you
+- **Take the plan with you:** export remaining steps to a calendar (.ics), or back up and restore everything as JSON; summary cards show completion rate and day streak
 - Glanceable home view, responsive for phone and desktop; three sample assignments included so the first screen is never empty
 - No account, no server: data is stored in the browser (localStorage) and survives refresh
 
@@ -20,7 +22,6 @@ Built for the AWS **Amplify Your Ideas** hackathon (category: Daily Life Enhance
 - Front end: a single self-contained static page (`index.html` — HTML, CSS, and vanilla JavaScript, no build step, no dependencies)
 - Storage: browser localStorage (`deadline-rescue-v1`)
 - Hosting/deployment: AWS Amplify (free tier); the live public URL above must stay up throughout judging
-- [PLACEHOLDER — after the Amplify skill in the AWS Agent Toolkit is installed and used, replace this line with a one-sentence note of how it was used; do not claim this before it happens]
 
 ## Running locally
 1. Clone this repository.
